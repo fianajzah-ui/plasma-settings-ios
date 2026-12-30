@@ -1,3 +1,9 @@
+plasma-settings (25.12.0-1+ios2ubuntu1) unstable; urgency=medium
+
+  * Fix Qt version linking mismatch for Ubuntu 26.04.
+
+ -- AI Assistant <ai@opencode.local>  Wed, 30 Dec 2026 00:00:00 +0000
+
 plasma-settings (25.12.0-1+ios1ubuntu1) unstable; urgency=medium
 
   * Custom iOS-style settings UI for Ubuntu 26.04.

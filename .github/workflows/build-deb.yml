@@ -52,6 +52,8 @@ jobs:
 
       - name: Build DEB package
         run: |
+          # Use local qt6 version matching system instead of pulling Qt 6.11 from devel container
+          apt-get install -y --reinstall libqt6core6t64 qt6-base-dev || true
           DEB_BUILD_OPTIONS=nocheck dpkg-buildpackage -us -uc -b
           mkdir -p deb-output
           cp ../*.deb deb-output/ || cp ./*.deb deb-output/ || true
