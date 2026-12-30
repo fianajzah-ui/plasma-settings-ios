@@ -22,23 +22,21 @@ jobs:
             devscripts \
             debhelper \
             cmake \
-            extra-cmake-modules \
             pkg-kde-tools \
             git
           
           sudo apt-get install -y \
             qt6-base-dev \
             qt6-declarative-dev \
-            libkf6config-dev \
-            libkf6coreaddons-dev \
-            libkf6crash-dev \
-            libkf6dbusaddons-dev \
-            libkf6i18n-dev \
-            libkf6itemmodels-dev \
-            libkf6itemviews-dev \
-            libkf6kcmutils-dev \
-            libkf6service-dev \
             kirigami-addons-dev || true
+
+      - name: Install matching ECM from source or backports if needed
+        run: |
+          git clone https://invent.kde.org/frameworks/extra-cmake-modules.git /tmp/ecm
+          cd /tmp/ecm
+          mkdir build && cd build
+          cmake .. -DCMAKE_INSTALL_PREFIX=/usr
+          sudo make install
 
       - name: Build DEB package natively on host
         run: |
