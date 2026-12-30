@@ -8,21 +8,51 @@ on:
 jobs:
   build:
     runs-on: ubuntu-24.04-arm
-    
+    container:
+      image: ubuntu:devel
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Setup Ubuntu 26.04 environment & sources
+      - name: Setup Ubuntu Devel environment & sources
         run: |
-          sudo sed -i 's/^Types: deb$/Types: deb deb-src/g' /etc/apt/sources.list.d/ubuntu.sources || true
-          sudo apt-get update
-          sudo apt-get install -y build-essential devscripts debhelper cmake extra-cmake-modules git software-properties-common wget
-          sudo apt-get build-dep -y plasma-settings || true
+          export DEBIAN_FRONTEND=noninteractive
+          echo "deb-src http://ports.ubuntu.com/ubuntu-ports devel main universe restricted multiverse" >> /etc/apt/sources.list
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            build-essential \
+            devscripts \
+            debhelper \
+            fakeroot \
+            cmake \
+            extra-cmake-modules \
+            pkg-kde-tools \
+            ca-certificates \
+            git
+          
+          # Install build dependencies
+          apt-get build-dep -y . || apt-get install -y \
+            libkf6config-dev \
+            libkf6coreaddons-dev \
+            libkf6crash-dev \
+            libkf6dbusaddons-dev \
+            libkf6i18n-dev \
+            libkf6itemmodels-dev \
+            libkf6itemviews-dev \
+            libkf6kcmutils-dev \
+            libkf6service-dev \
+            kirigami-addons-dev \
+            qt6-base-dev \
+            qt6-declarative-dev
 
-      - name: Build DEB package with nocheck
+      - name: Verify kf6.pm existence
         run: |
-          DEB_BUILD_OPTIONS=nocheck dpkg-buildpackage -us -uc -b -d
+          find /usr -name "kf6.pm"
+
+      - name: Build DEB package
+        run: |
+          DEB_BUILD_OPTIONS=nocheck dpkg-buildpackage -us -uc -b
 
       - name: List generated packages
         run: |
