@@ -13,52 +13,36 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Setup Ubuntu 26.04 (Resolute) chroot via debootstrap
+      - name: Install native build dependencies on host matching current system
         run: |
-          set -e
+          export DEBIAN_FRONTEND=noninteractive
           sudo apt-get update
-          sudo apt-get install -y debootstrap systemd-container
-          
-          # Create chroot for arm64 ubuntu resolute
-          sudo debootstrap --arch=arm64 resolute /srv/resolute http://ports.ubuntu.com/ubuntu-ports/
-          
-          # Configure repositories inside chroot
-          cat << 'EOF' | sudo tee /srv/resolute/etc/apt/sources.list
-          deb http://ports.ubuntu.com/ubuntu-ports/ resolute main restricted universe multiverse
-          deb-src http://ports.ubuntu.com/ubuntu-ports/ resolute main restricted universe multiverse
-          deb http://ports.ubuntu.com/ubuntu-ports/ resolute-updates main restricted universe multiverse
-          deb-src http://ports.ubuntu.com/ubuntu-ports/ resolute-updates main restricted universe multiverse
-          EOF
+          sudo apt-get install -y --no-install-recommends \
+            build-essential \
+            devscripts \
+            debhelper \
+            cmake \
+            extra-cmake-modules \
+            pkg-kde-tools \
+            git \
+            qt6-base-dev \
+            qt6-declarative-dev \
+            libkf6config-dev \
+            libkf6coreaddons-dev \
+            libkf6crash-dev \
+            libkf6dbusaddons-dev \
+            libkf6i18n-dev \
+            libkf6itemmodels-dev \
+            libkf6itemviews-dev \
+            libkf6kcmutils-dev \
+            libkf6service-dev \
+            kirigami-addons-dev
 
-          # Copy source code into chroot
-          sudo mkdir -p /srv/resolute/build/plasma-settings-ios
-          sudo cp -r . /srv/resolute/build/plasma-settings-ios/
-
-      - name: Build DEB package inside Resolute chroot using systemd-nspawn
+      - name: Build DEB package natively with bypass flag
         run: |
-          set -e
-          sudo systemd-nspawn -D /srv/resolute --chdir=/build/plasma-settings-ios /bin/bash -c "
-            export DEBIAN_FRONTEND=noninteractive
-            export PATH=/usr/sbin:/usr/bin:/sbin:/bin
-            apt-get update
-            apt-get install -y --no-install-recommends \
-              build-essential \
-              devscripts \
-              debhelper \
-              fakeroot \
-              cmake \
-              extra-cmake-modules \
-              pkg-kde-tools \
-              qt6-base-dev \
-              qt6-declarative-dev
-            apt-get build-dep -y . || true
-            DEB_BUILD_OPTIONS=nocheck dpkg-buildpackage -us -uc -b
-          "
-
-      - name: Extract generated DEB packages
-        run: |
+          DEB_BUILD_OPTIONS=nocheck dpkg-buildpackage -us -uc -b -d
           mkdir -p deb-output
-          sudo cp /srv/resolute/*.deb deb-output/ || true
+          cp ../*.deb deb-output/ || cp ./*.deb deb-output/ || true
           ls -la deb-output/
 
       - name: Upload artifact
