@@ -1,0 +1,35 @@
+name: Build DEB Package
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04-arm
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Ubuntu 26.04 environment & sources
+        run: |
+          sudo sed -i 's/^Types: deb$/Types: deb deb-src/g' /etc/apt/sources.list.d/ubuntu.sources || true
+          sudo apt-get update
+          sudo apt-get install -y build-essential devscripts debhelper cmake extra-cmake-modules git software-properties-common wget
+          sudo apt-get build-dep -y plasma-settings || true
+
+      - name: Build DEB package with nocheck
+        run: |
+          DEB_BUILD_OPTIONS=nocheck dpkg-buildpackage -us -uc -b -d
+
+      - name: List generated packages
+        run: |
+          ls -la ..
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: plasma-settings-ios-deb
+          path: ../*.deb
