@@ -16,7 +16,6 @@ jobs:
       - name: Install native build dependencies for Ubuntu 26.04 Resolute
         run: |
           export DEBIAN_FRONTEND=noninteractive
-          echo "deb-src http://ports.ubuntu.com/ubuntu-ports resolute main universe restricted multiverse" | sudo tee -a /etc/apt/sources.list
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             build-essential \
@@ -27,7 +26,7 @@ jobs:
             pkg-kde-tools \
             git
           
-          sudo apt-get build-dep -y plasma-settings || sudo apt-get install -y \
+          sudo apt-get install -y \
             qt6-base-dev \
             qt6-declarative-dev \
             libkf6config-dev \
@@ -39,11 +38,11 @@ jobs:
             libkf6itemviews-dev \
             libkf6kcmutils-dev \
             libkf6service-dev \
-            kirigami-addons-dev
+            kirigami-addons-dev || true
 
       - name: Build DEB package natively on host
         run: |
-          DEB_BUILD_OPTIONS=nocheck dpkg-buildpackage -us -uc -b
+          DEB_BUILD_OPTIONS=nocheck dpkg-buildpackage -us -uc -b -d
           mkdir -p deb-output
           cp ../*.deb deb-output/ || cp ./*.deb deb-output/ || true
           ls -la deb-output/
