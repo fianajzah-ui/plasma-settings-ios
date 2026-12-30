@@ -13,36 +13,52 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Install native build dependencies for Ubuntu 26.04 Resolute
+      - name: Setup Ubuntu 26.04 (Resolute) chroot via debootstrap
         run: |
-          export DEBIAN_FRONTEND=noninteractive
+          set -e
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            build-essential \
-            devscripts \
-            debhelper \
-            cmake \
-            pkg-kde-tools \
-            git
+          sudo apt-get install -y debootstrap systemd-container
           
-          sudo apt-get install -y \
-            qt6-base-dev \
-            qt6-declarative-dev \
-            kirigami-addons-dev || true
+          # Create chroot for arm64 ubuntu resolute
+          sudo debootstrap --arch=arm64 resolute /srv/resolute http://ports.ubuntu.com/ubuntu-ports/
+          
+          # Configure repositories inside chroot
+          cat << 'EOF' | sudo tee /srv/resolute/etc/apt/sources.list
+          deb http://ports.ubuntu.com/ubuntu-ports/ resolute main restricted universe multiverse
+          deb-src http://ports.ubuntu.com/ubuntu-ports/ resolute main restricted universe multiverse
+          deb http://ports.ubuntu.com/ubuntu-ports/ resolute-updates main restricted universe multiverse
+          deb-src http://ports.ubuntu.com/ubuntu-ports/ resolute-updates main restricted universe multiverse
+          EOF
 
-      - name: Install matching ECM from source or backports if needed
-        run: |
-          git clone https://invent.kde.org/frameworks/extra-cmake-modules.git /tmp/ecm
-          cd /tmp/ecm
-          mkdir build && cd build
-          cmake .. -DCMAKE_INSTALL_PREFIX=/usr
-          sudo make install
+          # Copy source code into chroot
+          sudo mkdir -p /srv/resolute/build/plasma-settings-ios
+          sudo cp -r . /srv/resolute/build/plasma-settings-ios/
 
-      - name: Build DEB package natively on host
+      - name: Build DEB package inside Resolute chroot using systemd-nspawn
         run: |
-          DEB_BUILD_OPTIONS=nocheck dpkg-buildpackage -us -uc -b -d
+          set -e
+          sudo systemd-nspawn -D /srv/resolute --chdir=/build/plasma-settings-ios /bin/bash -c "
+            export DEBIAN_FRONTEND=noninteractive
+            export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+            apt-get update
+            apt-get install -y --no-install-recommends \
+              build-essential \
+              devscripts \
+              debhelper \
+              fakeroot \
+              cmake \
+              extra-cmake-modules \
+              pkg-kde-tools \
+              qt6-base-dev \
+              qt6-declarative-dev
+            apt-get build-dep -y . || true
+            DEB_BUILD_OPTIONS=nocheck dpkg-buildpackage -us -uc -b
+          "
+
+      - name: Extract generated DEB packages
+        run: |
           mkdir -p deb-output
-          cp ../*.deb deb-output/ || cp ./*.deb deb-output/ || true
+          sudo cp /srv/resolute/*.deb deb-output/ || true
           ls -la deb-output/
 
       - name: Upload artifact
