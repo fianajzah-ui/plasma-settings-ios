@@ -1,3 +1,9 @@
+plasma-settings (25.12.0-1+ios3ubuntu1) unstable; urgency=medium
+
+  * Rebuild against Ubuntu 24.04 matching Qt 6.10 ABI.
+
+ -- AI Assistant <ai@opencode.local>  Wed, 30 Dec 2026 00:00:00 +0000
+
 plasma-settings (25.12.0-1+ios2ubuntu1) unstable; urgency=medium
 
   * Fix Qt version linking mismatch for Ubuntu 26.04.
