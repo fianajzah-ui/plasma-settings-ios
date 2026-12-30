@@ -16,7 +16,7 @@ jobs:
       - name: Install native build dependencies for Ubuntu 26.04 Resolute
         run: |
           export DEBIAN_FRONTEND=noninteractive
-          echo "deb-src http://ports.ubuntu.com/ubuntu-ports resolute main universe restricted multiverse" >> /etc/apt/sources.list
+          echo "deb-src http://ports.ubuntu.com/ubuntu-ports resolute main universe restricted multiverse" | sudo tee -a /etc/apt/sources.list
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             build-essential \
