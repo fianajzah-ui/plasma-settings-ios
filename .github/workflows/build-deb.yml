@@ -13,31 +13,39 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Setup local Ubuntu 26.04 (Resolute) chroot via debootstrap
+      - name: Install native build dependencies for Ubuntu 26.04 Resolute
         run: |
+          export DEBIAN_FRONTEND=noninteractive
+          echo "deb-src http://ports.ubuntu.com/ubuntu-ports resolute main universe restricted multiverse" >> /etc/apt/sources.list
           sudo apt-get update
-          sudo apt-get install -y debootstrap qemu-user-static
+          sudo apt-get install -y --no-install-recommends \
+            build-essential \
+            devscripts \
+            debhelper \
+            cmake \
+            extra-cmake-modules \
+            pkg-kde-tools \
+            git
           
-          # Create chroot for arm64 ubuntu resolute
-          sudo debootstrap --arch=arm64 --include=build-essential,devscripts,debhelper,cmake,extra-cmake-modules,pkg-kde-tools,qt6-base-dev,qt6-declarative-dev,libkf6config-dev,libkf6coreaddons-dev,libkf6crash-dev,libkf6dbusaddons-dev,libkf6i18n-dev,libkf6itemmodels-dev,libkf6itemviews-dev,libkf6kcmutils-dev,libkf6service-dev,kirigami-addons-dev resolute /opt/resolute-chroot http://ports.ubuntu.com/ubuntu-ports || true
-          
-          # Copy source code into chroot
-          sudo mkdir -p /opt/resolute-chroot/builddir
-          sudo cp -r . /opt/resolute-chroot/builddir/
+          sudo apt-get build-dep -y plasma-settings || sudo apt-get install -y \
+            qt6-base-dev \
+            qt6-declarative-dev \
+            libkf6config-dev \
+            libkf6coreaddons-dev \
+            libkf6crash-dev \
+            libkf6dbusaddons-dev \
+            libkf6i18n-dev \
+            libkf6itemmodels-dev \
+            libkf6itemviews-dev \
+            libkf6kcmutils-dev \
+            libkf6service-dev \
+            kirigami-addons-dev
 
-      - name: Build DEB package inside Resolute chroot
+      - name: Build DEB package natively on host
         run: |
-          sudo chroot /opt/resolute-chroot /bin/bash -c "
-            cd /builddir
-            export DEBIAN_FRONTEND=noninteractive
-            apt-get update || true
-            DEB_BUILD_OPTIONS=nocheck dpkg-buildpackage -us -uc -b
-          "
-
-      - name: Prepare artifact directory
-        run: |
+          DEB_BUILD_OPTIONS=nocheck dpkg-buildpackage -us -uc -b
           mkdir -p deb-output
-          sudo cp /opt/resolute-chroot/*.deb deb-output/ || true
+          cp ../*.deb deb-output/ || cp ./*.deb deb-output/ || true
           ls -la deb-output/
 
       - name: Upload artifact
